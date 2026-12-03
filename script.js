@@ -34,23 +34,27 @@ async function runProgram(){
     console.log(locButtons);
 
     for (let i = 0; i < locButtons.length; i++) {
-        let locButtonContent = locButtons[i].textContent.slice(0, -3);
+        let buttonText = locButtons[i].textContent
+        let city = buttonText.slice(0, -4)
         // console.log(locButtonContent);
-        const geocodedData = await fetchGeocodedData(locButtonContent);
+        const geocodedData = await fetchGeocodedData(city);
         // console.log(geocodedData.results);
         const conditionsData = await fetchConditionsOnly(geocodedData.results[0].latitude, geocodedData.results[0].longitude)
-        fetchConditionsOnly(locButtonContent)
-        locButtons[i].textContent = `${locButtonContent} ${conditionEmoji[conditionCodes[conditionsData.current.weather_code]]}`
+        // fetchConditionsOnly(city)
+        locButtons[i].textContent = `${geocodedData.results[0].name} ${conditionEmoji[conditionCodes[conditionsData.current.weather_code]]}`
         // console.log(conditionsData.current.weather_code)
-    }
-
-    for (let i = 0; i < locButtons.length; i++) {
-        let locButtonContent = locButtons[i].textContent
         locButtons[i].addEventListener('click', function(){
-            goUserLocation(locButtonContent.slice(0, -3))
-            console.log(locButtonContent.slice(0, -3))
+            goUserLocation(geocodedData.results[0].name)
         })
     }
+
+    // for (let i = 0; i < locButtons.length; i++) {
+    //     let locButtonContent = locButtons[i].textContent
+    //     locButtons[i].addEventListener('click', function(){
+    //         goUserLocation(locButtonContent.slice(0, -4))
+    //         console.log(locButtonContent.slice(0, -4))
+    //     })
+    // }
 }
 
 function addLocButton(location) {
@@ -124,7 +128,13 @@ const conditionBackgrounds = {
     "Thunderstorm":"thunderstorm",
     "Light Rain":"rain",
     "Moderate Rain":"rain",
-    "Heavy Rain":"Rain"
+    "Heavy Rain":"rain",
+    "Foggy":"cloudy",
+    "Light Snow":"snow",
+    "Moderate Snow":"snow",
+    "Heavy Snow":"snow",
+    "Light Freezing Rain":"snow",
+    "Heavy Freezing Rain":"snow"
 }
 
 const conditionEmoji = {
@@ -140,7 +150,8 @@ const conditionEmoji = {
     "Heavy Freezing Rain":"🌨️",
     "Light Snow":"❄️",
     "Moderate Snow":"❄️",
-    "Heavy Snow":"❄️"
+    "Heavy Snow":"❄️",
+    "Foggy":"😶‍🌫️"
 }
 
 async function fetchAllData(latitude, longitude){
@@ -446,6 +457,7 @@ function updatePrecipCard(data) {
         precipCard.appendChild(precipPillDiv);
     }
     else {
+        precipPillDiv.textContent = ""
     }
 
     if (data.daily.snowfall_sum[0] > 0) {
