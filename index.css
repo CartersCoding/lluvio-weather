@@ -15,7 +15,7 @@ header {
 }
 
 #loc-div {
-    background-color: rgb(0 0 0 / 0.6);
+    /* background-color: rgb(0 0 0 / 0.6); */
     color: white;
     margin-left: -20px;
     margin-bottom: 30px;
@@ -71,7 +71,7 @@ body {
     padding-right: 20px;
     padding-bottom: 20px;
     flex-direction: row;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.80);
+    box-shadow: 0 4px 12px rgba(0 0 0 / 0.80);
 }
 
 #alerts {
@@ -156,7 +156,25 @@ body {
 #loc-div .action {
     background-color: white;
     color: black;
-    border: 0px;
+}
+
+#loc-div button {
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.1);
+    background-color: rgb(30 41 59 / 0.35);
+    backdrop-filter: blur(10px);
+}
+
+#loc-div {
+    background: linear-gradient(to bottom, rgb(15 23 42 / 0.5) 0%, rgb(15 23 42 / 0.2) 30%, rgb(15 23 42 / 0));
+    padding-left: 40px;
+}
+
+#loc-div h1, p {
+    text-shadow: 0 2px 10px rgb(0 0 0 / 0.2)
+}
+
+#loc-div h1 {
+    font-size: 50px;
 }
 
 #loc-div .action-blue {
@@ -172,7 +190,7 @@ body {
 }
 
 #loc-div button {
-    background-color: rgb(0 0 0 / 0);
+    /* background-color: rgb(0 0 0 / 0); */
     border-color: white;
     border-radius: 50px;
     border-width: 2px;
