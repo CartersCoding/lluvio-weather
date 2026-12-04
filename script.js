@@ -8,16 +8,40 @@ const extraStuff = `&daily=weather_code,sunrise,sunset,precipitation_probability
 
 async function runProgram(){
     console.log("DOM Loaded; ready to go!")
-    const data = await fetchAllData("29.767944", "-95.40476")
+    // const data = await fetchAllData("29.767944", "-95.40476")
     // const alertData = await fetchAlertData("29.767944", "-95.40476")
     // console.log(data);
     // console.log(data.daily)
-    updateAllCards(data, null);
+    
+    async function success(position) {
+        const gpsLat = position.coords.latitude;
+        const gpsLon = position.coords.longitude;
+        const data = await fetchAllData(gpsLat, gpsLon);
+        updateAllCards(data, null);
+        updateButtons(data);
+    }
 
-    // const geocodeData = await fetchGeocodedData("houston")
-    // console.log(geocodeData.results[0].latitude)
+    const bigTitleSerif = document.querySelector("#current-loc")
 
-    const locSearchBox = document.querySelector('#user-loc')
+    async function error(e) {
+        console.log("error: ", e)
+        const data = await fetchAllData(29.7604, -95.3698);
+        bigTitleSerif.textContent = "Houston, Texas"
+        updateAllCards(data, null);
+        updateButtons(data);
+        updateRadar(29.7604, -95.3698)
+    }
+
+    if (!navigator.geolocation) {
+        bigTitleSerif.textContent = "Geolocation not supported by your browser."
+    } else {
+        bigTitleSerif.textContent = "Locating..."
+        navigator.geolocation.getCurrentPosition(success, error);
+    }
+ 
+}
+async function updateButtons(data) {
+   const locSearchBox = document.querySelector('#user-loc')
 
     const goButton = document.querySelector('#go')
     goButton.addEventListener('click', function(){goUserLocation(locSearchBox.value)})
@@ -47,16 +71,7 @@ async function runProgram(){
             goUserLocation(geocodedData.results[0].name)
         })
     }
-
-    // for (let i = 0; i < locButtons.length; i++) {
-    //     let locButtonContent = locButtons[i].textContent
-    //     locButtons[i].addEventListener('click', function(){
-    //         goUserLocation(locButtonContent.slice(0, -4))
-    //         console.log(locButtonContent.slice(0, -4))
-    //     })
-    // }
 }
-
 function addLocButton(location) {
     const locButton = document.createElement('button')
     locButton.classList.add('loc-btn')
@@ -241,6 +256,7 @@ async function goUserLocation(query) {
     // const alertData = await fetchAlertData(userLat, userLon);
 
     updateAllCards(data, null);
+    updateRadar(userLat, userLon)
 
     const currentLocText = document.querySelector('#current-loc')
 
@@ -418,7 +434,6 @@ function updateHourlyCard(data) {
 
 function updatePrecipCard(data) {
     const precipTotalText = document.querySelector('#precip-amount')
-    let precipType = ''
 
     let totalPrecip = data.daily.precipitation_sum[0]
     let roundedTotalPrecip = totalPrecip.toFixed(2);
@@ -435,15 +450,12 @@ function updatePrecipCard(data) {
     // const snowPillStrong = document.querySelector('#snow-amt');
 
     const precipCard = document.querySelector('#precipitation')
-    const precipPillDiv = document.createElement('div')
-    precipPillDiv.id = "precip-pills"
-    
-    const snowPill = document.createElement('p');
-    snowPill.id = "snow"
-    snowPill.classList.add('info-pill')
-    const snowPillStrong = document.createElement('strong');
-    snowPill.textContent = `Snow `
-    snowPillStrong.textContent = `${data.daily.snowfall_sum[0].toFixed(2)}"`
+    const precipPillDiv = document.querySelector('#precip-pills')
+    // precipPillDiv.id = "precip-pills"
+
+    while(precipPillDiv.firstChild){
+        precipPillDiv.removeChild(precipPillDiv.firstChild);
+    }
 
     if (data.daily.rain_sum[0] > 0) {
         const rainPill = document.createElement('p')
@@ -454,16 +466,21 @@ function updatePrecipCard(data) {
         rainPillStrong.textContent = `${data.daily.rain_sum[0].toFixed(2)}"`
         rainPill.appendChild(rainPillStrong);
         precipPillDiv.appendChild(rainPill);
-        precipCard.appendChild(precipPillDiv);
+        // precipCard.appendChild(precipPillDiv);
+        rainPill.id = "rain"
     }
     else {
-        precipPillDiv.textContent = ""
     }
 
     if (data.daily.snowfall_sum[0] > 0) {
+        const snowPill = document.createElement('p');
+        snowPill.id = "snow"
+        snowPill.classList.add('info-pill')
+        snowPill.textContent = `Rain `
+        const snowPillStrong = document.createElement('strong');
+        snowPillStrong.textContent = `${data.daily.snowfall_sum[0].toFixed(2)}"`
         snowPill.appendChild(snowPillStrong);
         precipPillDiv.appendChild(snowPill);
-        precipCard.appendChild(precipPillDiv);
     }
     else {
     }
@@ -526,8 +543,8 @@ function updateUVCard(data) {
 
    const uvDescriptions = {
         "Low":"No protection needed.",
-        "Moderate":"Wear sunscreen, prefer shade.",
-        "High":"Wear sun protection.",
+        "Moderate":"Prefer shade when possible.",
+        "High":"Wear sunscreen or a hat, or stay in the shade.",
         "Extreme":"Minimize sun, stay indoors when possible."
    }
 
@@ -567,8 +584,17 @@ function updateBackground(data) {
     document.body.classList.add(`${backgroundImage}`)
 }
 
+
+function updateRadar(latitude, longitude) {
+    const radar = document.querySelector('#radar-iframe')
+
+    radar.src = `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=in&metricTemp=°F&metricWind=mph&zoom=5&overlay=radar&product=ecmwf&level=surface&lat=${latitude}&lon=${longitude}&message=true`
+}
+
+
+
+
 function updateLocPills(data) {
-    
 }
 
 // const newYorkButton = document.querySelector('#new-york');
