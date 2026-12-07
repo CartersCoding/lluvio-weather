@@ -1,4 +1,3 @@
-// const GEOCODING_API_URL = `https://geocoding-api.open-meteo.com/v1/search?name=${customLoc}`
 const WEATHER_API_URL = `https://api.open-meteo.com/v1/forecast?`
 const THE_FULL_URL = `https://api.open-meteo.com/v1/forecast?latitude=29.767944&longitude=-95.40476&daily=weather_code,sunrise,sunset,precipitation_probability_max,precipitation_hours,precipitation_sum,moon_phase&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,rain,apparent_temperature,snowfall,weather_code,wind_speed_10m,uv_index,is_day&current=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,is_day,apparent_temperature,relative_humidity_2m,rain,showers,snowfall&timeformat=unixtime&wind_speed_unit=mph&temperature_unit=fahrenheit&precipitation_unit=inch`
 
@@ -45,14 +44,16 @@ async function runProgram(){
         // });
         // add this everywhere else a location is being goed
 
-        const currentLocText = document.querySelector('#current-loc');
+        displayLocTitle(userGeocodeData);
 
-        if (userGeocodeData.results[0].country_code === 'US') {
-            currentLocText.textContent = `${userGeocodeData.results[0].name}, ${userGeocodeData.results[0].admin1}`
-        }
-        else {
-            currentLocText.textContent = `${userGeocodeData.results[0].name}, ${userGeocodeData.results[0].country}`
-        }
+        // const currentLocText = document.querySelector('#current-loc');
+
+        // if (userGeocodeData.results[0].country_code === 'US') {
+        //     currentLocText.textContent = `${userGeocodeData.results[0].name}, ${userGeocodeData.results[0].admin1}`
+        // }
+        // else {
+        //     currentLocText.textContent = `${userGeocodeData.results[0].name}, ${userGeocodeData.results[0].country}`
+        // }
     }
 
     const bigTitleSerif = document.querySelector("#current-loc")
@@ -271,6 +272,7 @@ async function fetchGeocodedData(query) {
     }
 }
 
+// Call when only the conditions are needed, like updating the button emojis. Cuts down on API calls versus getting every stat each time a button is updated.
 async function fetchConditionsOnly(latitude, longitude) {
     try {
         const fullURL = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=weather_code&temperature_unit=fahrenheit`
@@ -381,10 +383,11 @@ function addFavorite(data, currentLocName) {
         const pill = document.createElement('button');
         pill.className = 'loc-btn';
         pill.textContent = `${currentCityName} 🤔`
+        const favoriteLocDiv = document.querySelector('#favorite-locs')
         favoriteLocDiv.appendChild(pill);
     }
     
-    const favoriteLocDiv = document.querySelector('#favorite-locs')
+    
     // favoriteLocDiv.textContent = '';
     // showFavoritePills();
     updateAddFavoriteButtonText(currentCityName);
