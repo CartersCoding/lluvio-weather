@@ -3,7 +3,7 @@
 }
 
 body {
-    font-family: "Plus Jakarta Sans";
+    font-family: "Plus Jakarta Sans", "sans";
 }
 
 header {
@@ -37,6 +37,10 @@ header {
     background-image: url("sunny.jpg");
 }
 
+button {
+    /* font-family: "Plus Jakarta Sans" */
+}
+
 .thunderstorm {
     background-image: url("thunderstorm.gif");
 }
@@ -47,6 +51,10 @@ header {
 
 .rain {
     background-image: url("rain.gif")
+}
+
+.snow {
+    background-image: url("snow.gif")
 }
 
 body {
