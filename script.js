@@ -4,48 +4,112 @@ const THE_FULL_URL = `https://api.open-meteo.com/v1/forecast?latitude=29.767944&
 
 const extraStuff = `&daily=weather_code,sunrise,sunset,precipitation_probability_max,temperature_2m_min,temperature_2m_max,rain_sum,snowfall_sum,precipitation_hours,precipitation_sum,moon_phase&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,rain,apparent_temperature,snowfall,weather_code,wind_speed_10m,uv_index,is_day&current=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,is_day,apparent_temperature,relative_humidity_2m,rain,showers,snowfall&timeformat=unixtime&wind_speed_unit=mph&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto`
 
+let currentCityName = "Houston"
 
+const addFavoriteButton = document.querySelector('#add-favorite')
+// let currentLocName = ''
+// let currentWeatherData = null
+
+// let currentFavoriteLocation = null;
 
 async function runProgram(){
+    
     console.log("DOM Loaded; ready to go!")
     // const data = await fetchAllData("29.767944", "-95.40476")
     // const alertData = await fetchAlertData("29.767944", "-95.40476")
     // console.log(data);
     // console.log(data.daily)
+
+    showFavoritePills();
+
+    addFavoriteButton.addEventListener('click', function(){
+        addFavorite(null, currentCityName);
+    })
     
+    const locSearchBox = document.querySelector('#user-loc')
+    const goButton = document.querySelector('#go')
+    
+    goButton.addEventListener('click', function(){goUserLocation(locSearchBox.value)})
+
     async function success(position) {
         const gpsLat = position.coords.latitude;
         const gpsLon = position.coords.longitude;
         const data = await fetchAllData(gpsLat, gpsLon);
         updateAllCards(data, null);
-        updateButtons(data);
+        updateButtons();
+        updateAddFavoriteButtonText(currentCityName);
+
+        // const addFavoriteButton = document.querySelector('#add-favorite')
+        // addFavoriteButton.addEventListener('click', function(){
+        //     addFavorite(data, currentLocName)
+        // });
+        // add this everywhere else a location is being goed
+
+        const currentLocText = document.querySelector('#current-loc');
+
+        if (userGeocodeData.results[0].country_code === 'US') {
+            currentLocText.textContent = `${userGeocodeData.results[0].name}, ${userGeocodeData.results[0].admin1}`
+        }
+        else {
+            currentLocText.textContent = `${userGeocodeData.results[0].name}, ${userGeocodeData.results[0].country}`
+        }
     }
 
     const bigTitleSerif = document.querySelector("#current-loc")
 
-    async function error(e) {
+    async function issue(e) {
         console.log("error: ", e)
-        const data = await fetchAllData(29.7604, -95.3698);
-        bigTitleSerif.textContent = "Houston, Texas"
-        updateAllCards(data, null);
-        updateButtons(data);
-        updateRadar(29.7604, -95.3698)
+        // const data = await fetchAllData(29.7604, -95.3698);
+        // bigTitleSerif.textContent = "Houston, Texas"
+        // updateAllCards(data, null);
+        // updateButtons(data);
+        // updateRadar(29.7604, -95.3698)
+
+        // const addFavoriteButton = document.querySelector('#add-favorite');
+        // addFavoriteButton.addEventListener('click', function() {
+        //     addFavorite(data, 'Houston');
+        // })
+        let ipData={};
+        try {
+            // const fullURL = `
+            const response = await fetch(`https://ipapi.co/json/`);
+            console.log(response.ok)
+            if (!response.ok) {
+                throw new Error
+                (`Request failed: ${response.status}`);
+            }
+            ipData = await response.json();
+        }
+        catch (error) {
+            console.log('error', error);
+            console.log("error in the ipapi")
+        }
+
+        const data = await fetchAllData(ipData.latitude, ipData.longitude)
+        updateAllCards(data, null)
+        updateButtons();
+        updateRadar(ipData.lat, ipData.lon)
+        const geocodeNameData = await fetchGeocodedData(ipData.city)
+        displayLocTitle(geocodeNameData);
+        updateAddFavoriteButtonText(currentCityName);
+
+        currentCityName = geocodeNameData.results[0].name;
+
+        // const addFavoriteButton = document.querySelector('#add-favorite');
+        // addFavoriteButton.addEventListener('click', function(){
+        //     addFavorite(data, geocodeNameData.results[0].name)
+        // });
     }
 
     if (!navigator.geolocation) {
         bigTitleSerif.textContent = "Geolocation not supported by your browser."
     } else {
         bigTitleSerif.textContent = "Locating..."
-        navigator.geolocation.getCurrentPosition(success, error);
+        navigator.geolocation.getCurrentPosition(success, issue);
     }
- 
 }
-async function updateButtons(data) {
-   const locSearchBox = document.querySelector('#user-loc')
-
-    const goButton = document.querySelector('#go')
-    goButton.addEventListener('click', function(){goUserLocation(locSearchBox.value)})
-
+async function updateButtons() {
+   
     // locButtons.addEventListener('click', function(){
     //     goUserLocation(locButtons.textContent)
     // })
@@ -75,8 +139,7 @@ async function updateButtons(data) {
 function addLocButton(location) {
     const locButton = document.createElement('button')
     locButton.classList.add('loc-btn')
-    locButton.id = location
-
+    // locButton.id = location
 }
 
 const conditionCodes = {
@@ -258,20 +321,18 @@ async function goUserLocation(query) {
     updateAllCards(data, null);
     updateRadar(userLat, userLon)
 
-    const currentLocText = document.querySelector('#current-loc')
-
-    if (userGeocodeData.results[0].country_code === 'US') {
-        currentLocText.textContent = `${userGeocodeData.results[0].name}, ${userGeocodeData.results[0].admin1}`
-    }
-    else {
-        currentLocText.textContent = `${userGeocodeData.results[0].name}, ${userGeocodeData.results[0].country}`
-    }
+    displayLocTitle(userGeocodeData);
+    console.log(userGeocodeData)
     
-    const addFavoriteButton = document.querySelector('#add-favorite');
+    // const addFavoriteButton = document.querySelector('#add-favorite');
     addFavoriteButton.textContent = `Add ${userGeocodeData.results[0].name}`
 
     const title = document.querySelector('#title')
     title.textContent = `${userGeocodeData.results[0].name} ${conditionEmoji[conditionCodes[data.current.weather_code]]}${Math.round(data.current.temperature_2m)}° | lluvia`
+
+    // currentLocName = userGeocodeData.results[0].name;
+    currentCityName = userGeocodeData.results[0].name;
+    currentWeatherData = data;
 
     // console.log(userGeocodeData)
 
@@ -283,6 +344,82 @@ async function goUserLocation(query) {
 
 //     return JSON.parse(recentStr);
 // }
+function getFavorites() {
+    let favStr = localStorage.getItem('favorites');
+
+    if (favStr === null) {
+        return []
+    }
+    else {
+        return JSON.parse(favStr);
+    }
+}
+
+function displayLocTitle(geocodedData) {
+    const currentLocText = document.querySelector('#current-loc')
+
+    if (geocodedData.results[0].country_code === 'US') {
+        currentLocText.textContent = `${geocodedData.results[0].name}, ${geocodedData.results[0].admin1}`
+    }
+    else {
+        currentLocText.textContent = `${geocodedData.results[0].name}, ${geocodedData.results[0].country}`
+    }
+}
+
+function addFavorite(data, currentLocName) {
+    const favorites = getFavorites();
+
+    if(favorites.includes(currentLocName)){
+        //already a favorite, so remove it
+        const updatedFavorites = favorites.filter(name => name !== currentLocName);
+        saveFavorites(updatedFavorites);
+    }
+    else {
+        favorites.push(currentLocName);
+        saveFavorites(favorites);
+        alert(`${currentLocName.toUpperCase()} was added to your favorites!`)
+        const pill = document.createElement('button');
+        pill.className = 'loc-btn';
+        pill.textContent = `${currentCityName} 🤔`
+        favoriteLocDiv.appendChild(pill);
+    }
+    
+    const favoriteLocDiv = document.querySelector('#favorite-locs')
+    // favoriteLocDiv.textContent = '';
+    // showFavoritePills();
+    updateAddFavoriteButtonText(currentCityName);
+    updateButtons();
+}
+
+function saveFavorites(favorites) {
+    localStorage.setItem('favorites', JSON.stringify(favorites));
+}
+
+function showFavoritePills() {
+    const favoriteLocDiv = document.querySelector('#favorite-locs')
+
+    const favorites = getFavorites();
+
+    for(const favorite of favorites) {
+        console.log("fetching favorite", favorite);
+        const pill = document.createElement('button');
+        pill.className = 'loc-btn';
+        pill.textContent = `${favorite} 🤔`
+        favoriteLocDiv.appendChild(pill);
+    }
+
+    updateButtons();
+}
+
+function updateAddFavoriteButtonText(cityName) {
+    const favorites = getFavorites();
+    if (favorites.includes(cityName)) {
+        addFavoriteButton.textContent = `Remove ${cityName}`
+    }
+    else {
+        addFavoriteButton.textContent = `Add ${cityName}`
+    }
+}
 
 function updateAllCards(data, alertData) {
     // updateAlerts(alertData);
@@ -589,12 +726,6 @@ function updateRadar(latitude, longitude) {
     const radar = document.querySelector('#radar-iframe')
 
     radar.src = `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=in&metricTemp=°F&metricWind=mph&zoom=5&overlay=radar&product=ecmwf&level=surface&lat=${latitude}&lon=${longitude}&message=true`
-}
-
-
-
-
-function updateLocPills(data) {
 }
 
 // const newYorkButton = document.querySelector('#new-york');
